@@ -1,0 +1,19 @@
+# Global Docker Ignore
+**/.git
+**/node_modules
+**/.next
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+**/.venv
+**/venv
+**/env
+**/.env
+**/.env.local
+**/.env.*.local
+.vscode
+.idea
+*.md
+docker-compose.yml
+Dockerfile*
