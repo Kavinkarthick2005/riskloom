@@ -1,0 +1,22 @@
+# Environment
+.env
+
+# Node
+node_modules/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Next.js
+.next/
+out/
+
+# Build files
+dist/
+build/
+
+# OS junk
+.DS_Store
+Thumbs.db
