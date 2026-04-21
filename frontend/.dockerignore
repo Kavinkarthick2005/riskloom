@@ -7,5 +7,5 @@ dist
 .gitignore
 Dockerfile*
 docker-compose*
-.env*
+# .env* (temporarily allowed for build)
 *.md

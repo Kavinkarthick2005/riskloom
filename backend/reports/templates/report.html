@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>RiskLoom Portfolio Risk Report</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 15mm;
+        }
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            color: #333;
+            line-height: 1.4;
+            margin: 0;
+            padding: 0;
+        }
+        .header {
+            background-color: #1E3A5F;
+            color: white;
+            padding: 15px 25px;
+            margin-bottom: 20px;
+        }
+        .header-content {
+            display: table;
+            width: 100%;
+        }
+        .header-left {
+            display: table-cell;
+            vertical-align: middle;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .header-right {
+            display: table-cell;
+            vertical-align: middle;
+            text-align: right;
+        }
+        .header-right .report-title {
+            font-size: 18px;
+            font-weight: normal;
+            margin-bottom: 5px;
+        }
+        .header-right .date {
+            font-size: 11px;
+            opacity: 0.8;
+        }
+
+        section { margin-bottom: 30px; }
+        h2 { 
+            border-bottom: 2px solid #1E3A5F; 
+            padding-bottom: 5px; 
+            color: #1E3A5F;
+            font-size: 18px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #e2e8f0; padding: 10px; text-align: left; font-size: 11px; }
+        th { background-color: #f8fafc; color: #475569; font-weight: bold; }
+        .row-alt { background-color: #f9fafb; }
+
+        .summary-box {
+            display: table;
+            width: 100%;
+            margin-top: 10px;
+        }
+        .summary-item {
+            display: table-cell;
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+        .summary-label { font-size: 9px; color: #64748b; text-transform: uppercase; margin-bottom: 4px; }
+        .summary-value { font-size: 13px; font-weight: bold; color: #1e293b; }
+
+        .risk-score-container {
+            text-align: center;
+            padding: 20px;
+        }
+        .risk-score-box {
+            display: inline-block;
+            border: 1px solid #e2e8f0;
+            padding: 25px 50px;
+            border-radius: 12px;
+            background-color: #fff;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .score-large { font-size: 56px; font-weight: bold; line-height: 1; }
+        .level-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            margin-top: 15px;
+            text-transform: uppercase;
+        }
+
+        .risk-low { color: #10b981; } .bg-low { background-color: #10b981; }
+        .risk-moderate { color: #f59e0b; } .bg-moderate { background-color: #f59e0b; }
+        .risk-high { color: #ef4444; } .bg-high { background-color: #ef4444; }
+        .risk-critical { color: #7f1d1d; } .bg-critical { background-color: #7f1d1d; }
+
+        .ai-content {
+            background-color: #f8fafc;
+            padding: 20px;
+            border-left: 4px solid #1E3A5F;
+            border-radius: 0 8px 8px 0;
+        }
+        .ai-summary { font-size: 13px; margin-bottom: 15px; font-style: italic; color: #334155; }
+        .ai-recommendations { margin: 0; padding-left: 20px; font-size: 12px; }
+        .ai-recommendations li { margin-bottom: 8px; }
+
+        #footer {
+            position: fixed;
+            bottom: 0mm;
+            left: 0;
+            right: 0;
+            font-size: 9px;
+            text-align: center;
+            color: #94a3b8;
+            border-top: 1px solid #e2e8f0;
+            padding: 10px 0;
+            background-color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="header-left">RiskLoom</div>
+            <div class="header-right">
+                <div class="report-title">Portfolio Risk Report</div>
+                <div class="date">Generated: {{ generated_at }}</div>
+            </div>
+        </div>
+    </div>
+
+    <section>
+        <h2>Portfolio Summary</h2>
+        {% set total_cost = 0 %}
+        {% for h in holdings %}
+            {% set total_cost = total_cost + (h.quantity|float * h.avg_buy_price|float) %}
+        {% endfor %}
+        {% set total_val = risk.total_value|float if risk and risk.total_value else total_cost %}
+        {% set pnl_amt = total_val - total_cost %}
+        {% set pnl_pct = (pnl_amt / total_cost * 100) if total_cost > 0 else 0 %}
+
+        <div class="summary-box">
+            <div class="summary-item">
+                <div class="summary-label">Portfolio Name</div>
+                <div class="summary-value">{{ portfolio.name }}</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Currency</div>
+                <div class="summary-value">{{ portfolio.base_currency }}</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Holdings</div>
+                <div class="summary-value">{{ holdings|length }}</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Total Value</div>
+                <div class="summary-value">{{ portfolio.base_currency }} {{ "{:,.2f}".format(total_val) }}</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">P&L (%)</div>
+                <div class="summary-value {% if pnl_amt >= 0 %}risk-low{% else %}risk-high{% endif %}">
+                    {{ "+" if pnl_amt >= 0 }}{{ "{:,.2f}".format(pnl_pct) }}%
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2 style="text-align: center;">Risk Assessment</h2>
+        <div class="risk-score-container">
+            <div class="risk-score-box">
+                {% set score = risk.risk_score|float if risk and risk.risk_score else 0 %}
+                {% set level = risk.risk_level.name if risk and risk.risk_level else 'UNKNOWN' %}
+                
+                {% if score <= 30 %}{% set class='low' %}{% elif score <= 55 %}{% set class='moderate' %}{% elif score <= 75 %}{% set class='high' %}{% else %}{% set class='critical' %}{% endif %}
+                
+                <div class="score-large risk-{{ class }}">{{ "{:.1f}".format(score) }}</div>
+                <div class="level-badge bg-{{ class }}">{{ level }}</div>
+                <div style="font-size: 10px; color: #64748b; margin-top: 8px;">Overall Risk Score</div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2>Quantitative Risk Metrics</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 30%">Metric</th>
+                    <th style="width: 20%">Value</th>
+                    <th style="width: 50%">Risk Context</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Annualized Volatility</td>
+                    <td><strong>{{ "{:.2f}".format(risk.volatility * 100) if risk and risk.volatility else 'N/A' }}%</strong></td>
+                    <td>Measures how much the portfolio value swings. High volatility implies high price risk.</td>
+                </tr>
+                <tr class="row-alt">
+                    <td>Sharpe Ratio</td>
+                    <td><strong>{{ "{:.2f}".format(risk.sharpe_ratio) if risk and risk.sharpe_ratio else 'N/A' }}</strong></td>
+                    <td>Reward-to-risk ratio. Above 1 is good, above 2 is very good.</td>
+                </tr>
+                <tr>
+                    <td>Portfolio Beta</td>
+                    <td><strong>{{ "{:.2f}".format(risk.beta) if risk and risk.beta else 'N/A' }}</strong></td>
+                    <td>Sensitivity to market index (1.0 = moves with market).</td>
+                </tr>
+                <tr class="row-alt">
+                    <td>1-Day VaR (95%)</td>
+                    <td><strong>{{ portfolio.base_currency }} {{ "{:,.2f}".format(risk.var_95|abs) if risk and risk.var_95 else 'N/A' }}</strong></td>
+                    <td>Estimated maximum potential loss in a single day with 95% confidence.</td>
+                </tr>
+                <tr>
+                    <td>Max Drawdown</td>
+                    <td><strong>{{ "{:.2f}".format(risk.max_drawdown|abs * 100) if risk and risk.max_drawdown else 'N/A' }}%</strong></td>
+                    <td>The largest peak-to-trough historical decline in your portfolio value.</td>
+                </tr>
+                <tr class="row-alt">
+                    <td>Diversification Index</td>
+                    <td><strong>{{ "{:.2f}".format(risk.diversification_index) if risk and risk.diversification_index else 'N/A' }}/1.0</strong></td>
+                    <td>Higher scores indicate lower concentration and better risk distribution.</td>
+                </tr>
+                <tr>
+                    <td>1-Day VaR (99%)</td>
+                    <td><strong>{{ portfolio.base_currency }} {{ "{:,.2f}".format(risk.var_99|abs) if risk and risk.var_99 else 'N/A' }}</strong></td>
+                    <td>Worst-case scenario loss (1% probability).</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section>
+        <h2>Technical Market Signals</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Symbol</th>
+                    <th>RSI</th>
+                    <th>RSI Signal</th>
+                    <th>EMA Signal</th>
+                    <th>MACD Signal</th>
+                    <th>BB Signal</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if technicals %}
+                    {% for t in technicals %}
+                    <tr {% if loop.index is even %}class="row-alt"{% endif %}>
+                        <td><strong>{{ t.symbol }}</strong></td>
+                        <td>{{ "{:.1f}".format(t.rsi) if t.rsi else 'N/A' }}</td>
+                        <td>{{ t.rsi_signal }}</td>
+                        <td>{{ t.ema_signal }}</td>
+                        <td>{{ t.macd_signal }}</td>
+                        <td>{{ t.bb_signal }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="6" style="text-align:center;">Technicals not calculated for this report.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </section>
+
+    {% if alerts %}
+    <section>
+        <h2>Recent Critical Alerts</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 20%">Date</th>
+                    <th style="width: 25%">Type</th>
+                    <th style="width: 55%">Trigger Message</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for alert in alerts %}
+                <tr {% if loop.index is even %}class="row-alt"{% endif %}>
+                    <td>{{ alert.triggered_at.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ alert.alert_type }}</td>
+                    <td>{{ alert.message }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    {% endif %}
+
+    {% if include_ai and ai %}
+    <section style="page-break-inside: avoid;">
+        <h2>Groq AI Narrative Analysis</h2>
+        <div class="ai-content">
+            <div class="ai-summary">{{ ai.summary }}</div>
+            <strong style="font-size: 11px; color: #1E3A5F; display: block; margin-bottom: 8px;">Actionable Recommendations:</strong>
+            <ul class="ai-recommendations">
+                {% for rec in ai.recommendations %}
+                <li>{{ rec }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </section>
+    {% endif %}
+
+    <div id="footer">
+        Generated by <strong>RiskLoom</strong> · SRMIST 2024-25 · For educational purposes only · Not financial advice
+    </div>
+</body>
+</html>

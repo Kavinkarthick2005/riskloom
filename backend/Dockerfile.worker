@@ -1,26 +1,7 @@
 FROM python:3.11-slim
-
-# System dependencies (same set as the API image for parity)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        libpango-1.0-0 \
-        libpangoft2-1.0-0 \
-        libpangocairo-1.0-0 \
-        libgdk-pixbuf-2.0-0 \
-        libcairo2 \
-        libffi-dev \
-        libglib2.0-0 \
-        shared-mime-info \
-    && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /app
-
-COPY requirements.txt .
+RUN apt-get update && apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libcairo2 libgdk-pixbuf2.0-0 shared-mime-info libffi-dev && rm -rf /var/lib/apt/lists/*
+COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-
-COPY . /app
-
-# Default concurrency=2; override via CELERY_CONCURRENCY env var in compose file
-CMD ["celery", "-A", "app.worker.celery_app", "worker", \
-     "--loglevel=info", \
-     "--concurrency=2", \
-     "--queues=default,risk_calculations,reports"]
+COPY backend/ .
+CMD ["celery", "-A", "workers.celery_app", "worker", "--loglevel=info", "-Q", "celery", "--concurrency=2"]

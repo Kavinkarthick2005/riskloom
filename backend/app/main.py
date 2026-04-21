@@ -11,6 +11,8 @@ from typing import AsyncIterator
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+import os
 
 from app.core.config import settings
 
@@ -32,12 +34,12 @@ def _stub_router(prefix: str) -> APIRouter:
     return router
 
 
-auth_router     = _stub_router("auth")
-portfolio_router = _stub_router("portfolio")
-market_router   = _stub_router("market")
-risk_router     = _stub_router("risk")
-alerts_router   = _stub_router("alerts")
-reports_router  = _stub_router("reports")
+from app.auth.router import router as auth_router
+from app.portfolio.router import router as portfolio_router
+from app.market.router import router as market_router
+from app.risk.router import router as risk_router
+from app.alerts.router import router as alerts_router
+from reports.router import router as reports_router
 
 
 # ── Application lifespan (startup / shutdown) ──────────────────────────────────
@@ -76,14 +78,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# ── Static Files & Storage ──────────────────────────────────────────────────
+os.makedirs("/app/uploads", exist_ok=True)
+os.makedirs("/app/reports", exist_ok=True)
+
+app.mount("/uploads", StaticFiles(directory="/app/uploads"), name="uploads")
+app.mount("/reports", StaticFiles(directory="/app/reports"), name="reports")
+
 # ── Routers ───────────────────────────────────────────────────────────────────
 
-app.include_router(auth_router,      prefix="/api/auth",      tags=["Auth"])
-app.include_router(portfolio_router, prefix="/api/portfolio", tags=["Portfolio"])
-app.include_router(market_router,    prefix="/api/market",    tags=["Market"])
-app.include_router(risk_router,      prefix="/api/risk",      tags=["Risk"])
-app.include_router(alerts_router,    prefix="/api/alerts",    tags=["Alerts"])
-app.include_router(reports_router,   prefix="/api/reports",   tags=["Reports"])
+app.include_router(auth_router,      prefix="/api")
+app.include_router(portfolio_router, prefix="/api")
+app.include_router(market_router,    prefix="/api")
+app.include_router(risk_router,      prefix="/api")
+app.include_router(alerts_router,    prefix="/api/alerts")
+app.include_router(reports_router,   prefix="/api")
 
 
 # ── Core endpoints ────────────────────────────────────────────────────────────

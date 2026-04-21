@@ -41,8 +41,8 @@ services:
   # ── Celery worker ─────────────────────────────────────────────────────────
   worker:
     build:
-      context: ./backend
-      dockerfile: Dockerfile.worker
+      context: .
+      dockerfile: backend/Dockerfile.worker
     restart: unless-stopped
     env_file:
       - ./backend/.env
